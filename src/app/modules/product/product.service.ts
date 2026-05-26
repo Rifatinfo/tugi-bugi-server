@@ -323,196 +323,7 @@ const deleteProduct = async (productId: string) => {
   return deletedProduct;
 };
 
-// const updateProduct = async (
-//     slug: string,
-//     req: ExpressRequest & { files?: Express.Multer.File[] }
-// ) => {
-//     const data = req.body as Partial<CreateProductInput>;
 
-//     // 1. Find product by slug
-//     const existingProduct = await prisma.product.findUnique({
-//         where: { slug },
-//         include: { images: true },
-//     });
-
-//     if (!existingProduct) {
-//         throw new ApiError(StatusCodes.NOT_FOUND, "Product not found");
-//     }
-
-//     const productFolder = `products/${slug}`;
-
-//     // 2. Handle files
-//     const files = (req as any).galleryFiles;
-//     const thumbnailFile = (req as any).thumbnailImage;
-//     const sizeGuidFile = (req as any).sizeGuidImage;
-
-//     const imagePromises: Promise<string>[] = [];
-
-//     if (thumbnailFile)
-//         imagePromises.push(optimizeAndSaveImage(thumbnailFile, productFolder));
-
-//     if (sizeGuidFile)
-//         imagePromises.push(optimizeAndSaveImage(sizeGuidFile, productFolder));
-
-//     if (files?.length)
-//         files.forEach((file: any) =>
-//             imagePromises.push(optimizeAndSaveImage(file, productFolder))
-//         );
-
-//     const filenames = await Promise.all(imagePromises);
-//     let idx = 0;
-
-//     const thumbnailUrl = thumbnailFile
-//         ? `/uploads/${productFolder}/${filenames[idx++]}`
-//         : existingProduct.thumbnailImage;
-
-//     const sizeGuidUrl = sizeGuidFile
-//         ? `/uploads/${productFolder}/${filenames[idx++]}`
-//         : existingProduct.sizeGuidImage;
-
-//     const newGalleryUrls = files?.length
-//         ? filenames.slice(idx).map((f) => `/uploads/${productFolder}/${f}`)
-//         : [];
-
-//     // 3. Delete old relations (FIXED)
-//     await Promise.all([
-//         prisma.productCategory.deleteMany({
-//             where: { productId: existingProduct.id },
-//         }),
-//         prisma.productSubCategory.deleteMany({
-//             where: { productId: existingProduct.id },
-//         }),
-//         prisma.variant.deleteMany({
-//             where: { productId: existingProduct.id },
-//         }),
-//         prisma.additionalInfo.deleteMany({
-//             where: { productId: existingProduct.id },
-//         }),
-//         prisma.productImage.deleteMany({
-//             where: { productId: existingProduct.id },
-//         }),
-//     ]);
-
-//     // 4. Update product
-//     const updatedProduct = await prisma.product.update({
-//         where: { slug }, //  FIXED
-//         data: {
-//             name: data.name ?? existingProduct.name,
-//             sku: data.sku ?? existingProduct.sku,
-//             regularPrice: data.regularPrice ?? existingProduct.regularPrice,
-//             salePrice: data.salePrice ?? existingProduct.salePrice,
-//             stockQuantity:
-//                 data.stockQuantity ?? existingProduct.stockQuantity,
-//             stockStatus: data.stockStatus ?? existingProduct.stockStatus,
-//             shortDescription:
-//                 data.shortDescription ?? existingProduct.shortDescription,
-//             fullDescription:
-//                 data.fullDescription ?? existingProduct.fullDescription,
-
-//             thumbnailImage: thumbnailUrl,
-//             sizeGuidImage: sizeGuidUrl,
-
-//             // Images
-//             images: newGalleryUrls.length
-//                 ? {
-//                     create: newGalleryUrls.map((url) => ({ url })),
-//                 }
-//                 : undefined,
-
-//             // Categories
-//             categories: data.categories
-//                 ? {
-//                     create: data.categories.map((category) => ({
-//                         category: {
-//                             connectOrCreate: {
-//                                 where: { id: category },
-//                                 create: { id: category, name: category },
-//                             },
-//                         },
-//                     })),
-//                 }
-//                 : undefined,
-
-//             // SubCategories
-//             subCategories: data.subCategories
-//                 ? {
-//                     create: data.subCategories.map((subCategory) => {
-//                         if (typeof subCategory === "string") {
-//                             return {
-//                                 subCategory: {
-//                                     connectOrCreate: {
-//                                         where: { id: subCategory },
-//                                         create: {
-//                                             id: subCategory,
-//                                             name: subCategory,
-//                                         },
-//                                     },
-//                                 },
-//                             };
-//                         } else {
-//                             return {
-//                                 subCategory: {
-//                                     connectOrCreate: {
-//                                         where: { id: subCategory.id },
-//                                         create: {
-//                                             id: subCategory.id,
-//                                             name: subCategory.name,
-//                                             parentId:
-//                                                 subCategory.parentId ||
-//                                                 null,
-//                                         },
-//                                     },
-//                                 },
-//                             };
-//                         }
-//                     }),
-//                 }
-//                 : undefined,
-
-//             // Variants
-//             variants: data.variants
-//                 ? {
-//                     create: data.variants.map((variant) => ({
-//                         color: variant.color,
-//                         size: variant.size,
-//                         quantity: variant.quantity ?? 0,
-//                     })),
-//                 }
-//                 : undefined,
-
-//             // Tags
-//             tags: data.tags
-//                 ? {
-//                     set: [],
-//                     connectOrCreate: data.tags.map((tagName) => ({
-//                         where: { name: tagName },
-//                         create: { name: tagName },
-//                     })),
-//                 }
-//                 : undefined,
-
-//             // Additional Info
-//             additionalInformation: data.additionalInformation
-//                 ? {
-//                     create: data.additionalInformation.map((info) => ({
-//                         label: info.label,
-//                         value: info.value,
-//                     })),
-//                 }
-//                 : undefined,
-//         },
-//         include: {
-//             categories: true,
-//             subCategories: true,
-//             variants: true,
-//             images: true,
-//             additionalInformation: true,
-//             tags: true,
-//         },
-//     });
-
-//     return updatedProduct;
-// };
 
 const updateProduct = async (
   slug: string,
@@ -723,10 +534,82 @@ const updateProduct = async (
   return updatedProduct;
 };
 
+
+const getBestSellingProducts = async () => {
+
+    // ===== GET TOP SELLING PRODUCTS =====
+    const bestSelling = await prisma.orderItem.groupBy({
+        by: ["productId"],
+        _sum: {
+            quantity: true,
+        },
+        orderBy: {
+            _sum: {
+                quantity: "desc",
+            },
+        },
+        take: 5,
+    });
+
+    const productIds = bestSelling.map(item => item.productId);
+
+    // ===== FETCH PRODUCT DETAILS =====
+    const products = await prisma.product.findMany({
+        where: {
+            id: {
+                in: productIds,
+            },
+        },
+        include: {
+            categories: true,
+            subCategories: true,
+            variants: true,
+            images: true,
+            additionalInformation: true,
+            tags: true,
+        },
+    });
+
+    // ===== ATTACH SOLD QUANTITY & MAINTAIN ORDER =====
+    const sortedProducts = bestSelling.map(item => {
+        const product = products.find(
+            product => product.id === item.productId
+        );
+
+        return {
+            ...product,
+            soldQuantity: item._sum.quantity || 0,
+        };
+    });
+
+    return sortedProducts;
+};
+
+const getNewArrivalProducts = async () => {
+  const products = await prisma.product.findMany({
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: 5,
+
+    include: {
+      categories: true,
+      subCategories: true,
+      variants: true,
+      images: true,
+      additionalInformation: true,
+      tags: true,
+    },
+  });
+
+  return products;
+};
 export const ProductService = {
   createProduct,
   getProducts,
   getProductBySlug,
   deleteProduct,
   updateProduct,
+  getBestSellingProducts,
+  getNewArrivalProducts
 };

@@ -149,6 +149,32 @@ const deleteSubCategory = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
+
+//======================= New Controller: Get Best Selling Products  ==========================//
+
+
+
+const getBestSellingProducts = catchAsync(async (req: Request, res: Response) => {
+    const result = await ProductService.getBestSellingProducts();
+
+    res.status(200).json({
+        success: true,
+        message: "Best selling products retrieved successfully",
+        data: result,
+    });
+});
+
+const getNewArrivalProducts = catchAsync(
+  async (req: Request, res: Response) => {
+    const result = await ProductService.getNewArrivalProducts();
+
+    res.status(200).json({
+      success: true,
+      message: "New arrival products retrieved successfully",
+      data: result,
+    });
+  }
+);
 export const ProductController = {
     createProduct,
     getAllProduct,
@@ -160,7 +186,9 @@ export const ProductController = {
     createSubCategory,
     getAllSubCategories,
     deleteCategory,
-    deleteSubCategory
+    deleteSubCategory,
+    getBestSellingProducts,
+    getNewArrivalProducts
 };
 
 
