@@ -85,5 +85,9 @@ router.post("/create-sub-category", ProductController.createSubCategory);
 router.get("/sub-category", ProductController.getAllSubCategories);
 router.delete("/sub-category/:id", ProductController.deleteSubCategory);
 
+//===================== Best selling ============================// 
+router.get("/best-selling", ProductController.getBestSellingProducts);
+//====================== New arival =============================// 
+router.get("/new-arrivals", ProductController.getNewArrivalProducts);
 
 export const ProductRoutes = router;
