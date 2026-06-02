@@ -7,188 +7,201 @@ import pick from "../../../shared/pick";
 import { productFilterableFields } from "./product.constant";
 import prisma from "../../../shared/prisma";
 
-
 const createProduct = catchAsync(async (req: Request, res: Response) => {
-    const product = await ProductService.createProduct(req as Request & { files?: Express.Multer.File[] });
-    console.log("product : ", product);
-    sendResponse(res, {
-        statusCode: StatusCodes.CREATED,
-        success: true,
-        message: 'Product created successfully',
-        data: product
-    });
+  const product = await ProductService.createProduct(
+    req as Request & { files?: Express.Multer.File[] },
+  );
+  console.log("product : ", product);
+  sendResponse(res, {
+    statusCode: StatusCodes.CREATED,
+    success: true,
+    message: "Product created successfully",
+    data: product,
+  });
 });
 
 const getAllProduct = catchAsync(async (req: Request, res: Response) => {
-    //================= searching , filtering ================//
-    const filters = pick(req.query, productFilterableFields);
-    // ================= pagination and sorting =================//
-    const options = pick(req.query, ["page", "limit", "sortBy", "sortOrder"])
-    const products = await ProductService.getProducts(filters, options);
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: 'Products retrieved successfully',
-        meta: products.meta,
-        data: products.data,
-    });
+  //================= searching , filtering ================//
+  const filters = pick(req.query, productFilterableFields);
+  // ================= pagination and sorting =================//
+  const options = pick(req.query, ["page", "limit", "sortBy", "sortOrder"]);
+  const products = await ProductService.getProducts(filters, options);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Products retrieved successfully",
+    meta: products.meta,
+    data: products.data,
+  });
 });
 
 const getProductBySlug = catchAsync(async (req: Request, res: Response) => {
-    const { slug } = req.params;
+  const { slug } = req.params;
 
-    const product = await ProductService.getProductBySlug(slug as string);
+  const product = await ProductService.getProductBySlug(slug as string);
 
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product fetched successfully",
-        data: product,
-    });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product fetched successfully",
+    data: product,
+  });
 });
 
 const deleteProduct = catchAsync(async (req: Request, res: Response) => {
-    const { productId } = req.params;
-    await ProductService.deleteProduct(productId as string);
+  const { productId } = req.params;
+  await ProductService.deleteProduct(productId as string);
 
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: 'Product deleted successfully',
-        data: null
-    });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product deleted successfully",
+    data: null,
+  });
 });
 
 const updateProduct = catchAsync(async (req: Request, res: Response) => {
-    const { slug } = req.params;
+  const { slug } = req.params;
 
-    const result = await ProductService.updateProduct(
-        slug as string,
-        req as Request & { files?: Express.Multer.File[] }
-    );
+  const result = await ProductService.updateProduct(
+    slug as string,
+    req as Request & { files?: Express.Multer.File[] },
+  );
 
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product updated successfully",
-        data: result,
-    });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product updated successfully",
+    data: result,
+  });
 });
 
-// ====================== category ==================// 
+// ====================== category ==================//
 const createCategory = catchAsync(async (req: Request, res: Response) => {
-    const { name } = req.body;
-    const category = await prisma.category.create({
-        data: { name },
-    });
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product createCategory successfully",
-        data: category,
-    });
+  const { name } = req.body;
+  const category = await prisma.category.create({
+    data: { name },
+  });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product createCategory successfully",
+    data: category,
+  });
 });
 
 const getAllCategories = catchAsync(async (req: Request, res: Response) => {
-    const categories = await prisma.category.findMany();
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product getAllCategories successfully",
-        data: categories,
-    });
+  const categories = await prisma.category.findMany();
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product getAllCategories successfully",
+    data: categories,
+  });
 });
 
 const createSubCategory = catchAsync(async (req: Request, res: Response) => {
-    const { name } = req.body;
+  const { name } = req.body;
 
-    const sub = await prisma.subCategory.create({
-        data: { name },
-    });
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product createSubCategory successfully",
-        data: sub,
-    });
-})
+  const sub = await prisma.subCategory.create({
+    data: { name },
+  });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product createSubCategory successfully",
+    data: sub,
+  });
+});
 
 //==============  GET ALL SUBCATEGORY ===================//
 const getAllSubCategories = catchAsync(async (req: Request, res: Response) => {
-    const sub = await prisma.subCategory.findMany();
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product getAllSubCategories successfully",
-        data: sub,
-    });
+  const sub = await prisma.subCategory.findMany();
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product getAllSubCategories successfully",
+    data: sub,
+  });
 });
 
 const deleteCategory = catchAsync(async (req: Request, res: Response) => {
-    const { id } = req.params;
-    await prisma.category.delete({
-        where: { id : id as string },
-    });
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product Category deleted successfully",
-        data: null,
-    });
+  const { id } = req.params;
+  await prisma.category.delete({
+    where: { id: id as string },
+  });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product Category deleted successfully",
+    data: null,
+  });
 });
 const deleteSubCategory = catchAsync(async (req: Request, res: Response) => {
-    const { id } = req.params;
-    await prisma.subCategory.delete({
-        where: { id : id as string },
-    });
-    sendResponse(res, {
-        statusCode: StatusCodes.OK,
-        success: true,
-        message: "Product SubCategory deleted successfully",
-        data: null,
-    });
+  const { id } = req.params;
+  await prisma.subCategory.delete({
+    where: { id: id as string },
+  });
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Product SubCategory deleted successfully",
+    data: null,
+  });
 });
-
 
 //======================= New Controller: Get Best Selling Products  ==========================//
 
-
-
-const getBestSellingProducts = catchAsync(async (req: Request, res: Response) => {
+const getBestSellingProducts = catchAsync(
+  async (req: Request, res: Response) => {
     const result = await ProductService.getBestSellingProducts();
 
     res.status(200).json({
-        success: true,
-        message: "Best selling products retrieved successfully",
-        data: result,
+      success: true,
+      message: "Best selling products retrieved successfully",
+      data: result,
     });
-});
+  },
+);
 
 const getNewArrivalProducts = catchAsync(
   async (req: Request, res: Response) => {
     const result = await ProductService.getNewArrivalProducts();
 
-    res.status(200).json({
+    sendResponse(res, {
+      statusCode: StatusCodes.OK,
       success: true,
       message: "New arrival products retrieved successfully",
       data: result,
     });
-  }
+  },
 );
+
+const getRelatedProducts = catchAsync(async (req: Request, res: Response) => {
+  const { productId } = req.params;
+
+  const result = await ProductService.getRelatedProducts(productId as string);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: "Related products retrieved successfully",
+    data: result,
+  });
+});
+
 export const ProductController = {
-    createProduct,
-    getAllProduct,
-    getProductBySlug,
-    deleteProduct,
-    updateProduct,
-    createCategory,
-    getAllCategories,
-    createSubCategory,
-    getAllSubCategories,
-    deleteCategory,
-    deleteSubCategory,
-    getBestSellingProducts,
-    getNewArrivalProducts
+  createProduct,
+  getAllProduct,
+  getProductBySlug,
+  deleteProduct,
+  updateProduct,
+  createCategory,
+  getAllCategories,
+  createSubCategory,
+  getAllSubCategories,
+  deleteCategory,
+  deleteSubCategory,
+  getBestSellingProducts,
+  getNewArrivalProducts,
+  getRelatedProducts
 };
-
-

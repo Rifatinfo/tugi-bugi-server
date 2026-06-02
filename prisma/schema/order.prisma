@@ -8,7 +8,7 @@ model Order {
   state   String
   phone   String
   address String
-  
+  orderNote String?
   checkoutEmail String?
 
   subtotal    Float
@@ -22,6 +22,8 @@ model Order {
   deliveryCharge Decimal?
   deliveryType   DeliveryType?
   items   OrderItem[]
+
+  payment Payment?    @relation("OrderPayment") 
   shipmentTrackings ShipmentTracking[]
   
 

@@ -26,8 +26,8 @@ const createProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, 
     (0, sendResponse_1.default)(res, {
         statusCode: http_status_codes_1.StatusCodes.CREATED,
         success: true,
-        message: 'Product created successfully',
-        data: product
+        message: "Product created successfully",
+        data: product,
     });
 }));
 const getAllProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -39,7 +39,7 @@ const getAllProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, 
     (0, sendResponse_1.default)(res, {
         statusCode: http_status_codes_1.StatusCodes.OK,
         success: true,
-        message: 'Products retrieved successfully',
+        message: "Products retrieved successfully",
         meta: products.meta,
         data: products.data,
     });
@@ -60,8 +60,8 @@ const deleteProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, 
     (0, sendResponse_1.default)(res, {
         statusCode: http_status_codes_1.StatusCodes.OK,
         success: true,
-        message: 'Product deleted successfully',
-        data: null
+        message: "Product deleted successfully",
+        data: null,
     });
 }));
 const updateProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -74,7 +74,7 @@ const updateProduct = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, 
         data: result,
     });
 }));
-// ====================== category ==================// 
+// ====================== category ==================//
 const createCategory = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { name } = req.body;
     const category = yield prisma_1.default.category.create({
@@ -142,6 +142,34 @@ const deleteSubCategory = (0, catchAsync_1.default)((req, res) => __awaiter(void
         data: null,
     });
 }));
+//======================= New Controller: Get Best Selling Products  ==========================//
+const getBestSellingProducts = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield product_service_1.ProductService.getBestSellingProducts();
+    res.status(200).json({
+        success: true,
+        message: "Best selling products retrieved successfully",
+        data: result,
+    });
+}));
+const getNewArrivalProducts = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield product_service_1.ProductService.getNewArrivalProducts();
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_codes_1.StatusCodes.OK,
+        success: true,
+        message: "New arrival products retrieved successfully",
+        data: result,
+    });
+}));
+const getRelatedProducts = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { productId } = req.params;
+    const result = yield product_service_1.ProductService.getRelatedProducts(productId);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_codes_1.StatusCodes.OK,
+        success: true,
+        message: "Related products retrieved successfully",
+        data: result,
+    });
+}));
 exports.ProductController = {
     createProduct,
     getAllProduct,
@@ -153,5 +181,8 @@ exports.ProductController = {
     createSubCategory,
     getAllSubCategories,
     deleteCategory,
-    deleteSubCategory
+    deleteSubCategory,
+    getBestSellingProducts,
+    getNewArrivalProducts,
+    getRelatedProducts
 };
