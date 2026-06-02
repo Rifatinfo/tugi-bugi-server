@@ -161,17 +161,17 @@ const createProduct = async (
   });
 };
 const getProducts = async (params: any, options: IOptions) => {
-const { page, limit, skip, sortBy, sortOrder } =
-  paginationHelper.calculatePagination(options);
+  const { page, limit, skip, sortBy, sortOrder } =
+    paginationHelper.calculatePagination(options);
 
-const {
-  searchTerm,
-  category,
-  subCategory,
-  priceRange,
-  color,
-  ...filterData
-} = params;
+  const {
+    searchTerm,
+    category,
+    subCategory,
+    priceRange,
+    color,
+    ...filterData
+  } = params;
 
   const andConditions: Prisma.ProductWhereInput[] = [];
   if (searchTerm) {
@@ -223,16 +223,16 @@ const {
     });
   }
   if (color) {
-  andConditions.push({
-    variants: {
-      some: {
-        color: {
-          equals: color,
-          mode: "insensitive",
+    andConditions.push({
+      variants: {
+        some: {
+          color: {
+            equals: color,
+            mode: "insensitive",
+          },
         },
       },
-    },
-  });
+    });
   }
   if (Object.keys(filterData).length > 0) {
     andConditions.push({
@@ -322,8 +322,6 @@ const deleteProduct = async (productId: string) => {
 
   return deletedProduct;
 };
-
-
 
 const updateProduct = async (
   slug: string,
@@ -534,55 +532,51 @@ const updateProduct = async (
   return updatedProduct;
 };
 
-
 const getBestSellingProducts = async () => {
+  // ===== GET TOP SELLING PRODUCTS =====
+  const bestSelling = await prisma.orderItem.groupBy({
+    by: ["productId"],
+    _sum: {
+      quantity: true,
+    },
+    orderBy: {
+      _sum: {
+        quantity: "desc",
+      },
+    },
+    take: 5,
+  });
 
-    // ===== GET TOP SELLING PRODUCTS =====
-    const bestSelling = await prisma.orderItem.groupBy({
-        by: ["productId"],
-        _sum: {
-            quantity: true,
-        },
-        orderBy: {
-            _sum: {
-                quantity: "desc",
-            },
-        },
-        take: 5,
-    });
+  const productIds = bestSelling.map((item) => item.productId);
 
-    const productIds = bestSelling.map(item => item.productId);
+  // ===== FETCH PRODUCT DETAILS =====
+  const products = await prisma.product.findMany({
+    where: {
+      id: {
+        in: productIds,
+      },
+    },
+    include: {
+      categories: true,
+      subCategories: true,
+      variants: true,
+      images: true,
+      additionalInformation: true,
+      tags: true,
+    },
+  });
 
-    // ===== FETCH PRODUCT DETAILS =====
-    const products = await prisma.product.findMany({
-        where: {
-            id: {
-                in: productIds,
-            },
-        },
-        include: {
-            categories: true,
-            subCategories: true,
-            variants: true,
-            images: true,
-            additionalInformation: true,
-            tags: true,
-        },
-    });
+  // ===== ATTACH SOLD QUANTITY & MAINTAIN ORDER =====
+  const sortedProducts = bestSelling.map((item) => {
+    const product = products.find((product) => product.id === item.productId);
 
-    // ===== ATTACH SOLD QUANTITY & MAINTAIN ORDER =====
-    const sortedProducts = bestSelling.map(item => {
-        const product = products.find(
-            product => product.id === item.productId
-        );
+    return {
+      ...product,
+      soldQuantity: item._sum.quantity || 0,
+    };
+  });
 
-        return {
-            ...product,
-            soldQuantity: item._sum.quantity || 0,
-        };
-    });
-
-    return sortedProducts;
+  return sortedProducts;
 };
 
 const getNewArrivalProducts = async () => {
@@ -604,6 +598,92 @@ const getNewArrivalProducts = async () => {
 
   return products;
 };
+
+const getRelatedProducts = async (productId: string) => {
+  // 1️ Get current product
+  const currentProduct = await prisma.product.findUnique({
+    where: { id: productId },
+    include: {
+      categories: true,
+      subCategories: true,
+    },
+  });
+
+  if (!currentProduct) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "Product not found");
+  }
+
+  const categoryIds = currentProduct.categories.map((c) => c.categoryId);
+
+  const subCategoryIds = currentProduct.subCategories.map(
+    (s) => s.subCategoryId,
+  );
+
+  // 2️ PRIMARY: same category products (strong relevance)
+  const categoryRelated = await prisma.product.findMany({
+    where: {
+      id: { not: productId },
+      categories: {
+        some: {
+          categoryId: { in: categoryIds },
+        },
+      },
+    },
+    include: {
+      categories: true,
+      subCategories: true,
+      variants: true,
+      images: true,
+      additionalInformation: true,
+      tags: true,
+    },
+    take: 8,
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  let relatedProducts = categoryRelated;
+
+  // 3️ Fallback: subcategory if not enough results
+  if (relatedProducts.length < 8) {
+    const subCategoryRelated = await prisma.product.findMany({
+      where: {
+        id: { not: productId },
+
+        // avoid duplicates from category results
+        categories: {
+          none: {
+            categoryId: { in: categoryIds },
+          },
+        },
+
+        subCategories: {
+          some: {
+            subCategoryId: { in: subCategoryIds },
+          },
+        },
+      },
+      include: {
+        categories: true,
+        subCategories: true,
+        variants: true,
+        images: true,
+        additionalInformation: true,
+        tags: true,
+      },
+      take: 8 - relatedProducts.length,
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    relatedProducts = [...relatedProducts, ...subCategoryRelated];
+  }
+
+  return relatedProducts;
+};
+
 export const ProductService = {
   createProduct,
   getProducts,
@@ -611,5 +691,6 @@ export const ProductService = {
   deleteProduct,
   updateProduct,
   getBestSellingProducts,
-  getNewArrivalProducts
+  getNewArrivalProducts,
+  getRelatedProducts
 };

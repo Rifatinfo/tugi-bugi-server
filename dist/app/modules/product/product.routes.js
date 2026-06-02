@@ -74,4 +74,9 @@ router.delete("/category/:id", product_controller_1.ProductController.deleteCate
 router.post("/create-sub-category", product_controller_1.ProductController.createSubCategory);
 router.get("/sub-category", product_controller_1.ProductController.getAllSubCategories);
 router.delete("/sub-category/:id", product_controller_1.ProductController.deleteSubCategory);
+//===================== Best selling ============================// 
+router.get("/best-selling", product_controller_1.ProductController.getBestSellingProducts);
+//====================== New arival =============================// 
+router.get("/new-arrivals", product_controller_1.ProductController.getNewArrivalProducts);
+router.get("/related-products/:productId", product_controller_1.ProductController.getRelatedProducts);
 exports.ProductRoutes = router;

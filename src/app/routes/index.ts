@@ -6,6 +6,8 @@ import { apiLimiter } from "../middlewares/rateLimiter";
 import { OrderRoutes } from "../modules/order/order.routes";
 import { AdminRoutes } from "../modules/admin/admin.routes";
 import { OrderShipment } from "../modules/shipment/shipment.route";
+import { PaymentRoutes } from "../modules/payment/payment.routes";
+import { FaceBookFeed } from "../modules/facebookFeed/facebookFeed.routes";
 
 const router = express.Router();
 
@@ -35,6 +37,14 @@ const moduleRoutes = [
   {
     path: "/admin",
     route: AdminRoutes,
+  },
+  {
+    path: "/payment",
+    route: PaymentRoutes,
+  },
+  {
+    path: "/",
+    route: FaceBookFeed,
   },
 ];
 

@@ -33,53 +33,6 @@ const generateSlug_1 = require("../../../utils/generateSlug");
 const client_1 = require("@prisma/client");
 const paginationHelper_1 = require("../../../helpers/paginationHelper");
 const generateUserSlug_1 = require("../../../utils/generateUserSlug");
-// const createCustomer = async (req: Request & { file?: Express.Multer.File }) => {
-//   const { name, email, password } = req.body;
-//   console.log("file" , req.file)
-//   // ===== Generate slug (random suffix, no DB needed) =====
-//   const slug = generateUserSlug(name?.trim());
-//   console.log("slug" , slug);
-//   // ===== Handle avatar =====
-//   let avatarUrl: string | null = null;
-//   if (req.file) {
-//       const userFolder = `users/${slug}`;
-//       const filename = await optimizeAndSaveImage(req.file, userFolder);
-//       avatarUrl = `/uploads/${userFolder}/${filename}`;
-//   }
-//   // ===== Hash password =====
-//   const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
-//   const hashedPassword = await bcrypt.hash(password, saltRounds);
-//   // ===== Create user and related data =====
-//   const result = await prisma.$transaction(async (tx) => {
-//       const user = await tx.user.create({
-//           data: {
-//               email,
-//               name,
-//               password: hashedPassword,
-//               avatar: avatarUrl,
-//               role: UserRole.CUSTOMER,
-//           },
-//       });
-//       await tx.authProvider.create({
-//           data: {
-//               provider: "CREDENTIALS",
-//               password: hashedPassword,
-//               userId: user.id,
-//           },
-//       });
-//       const customer = await tx.customer.create({
-//           data: {
-//               userId: user.id,
-//               name,
-//               email,
-//               avatar: avatarUrl,
-//               password: hashedPassword,
-//           },
-//       });
-//       return customer;
-//   });
-//   return result;
-// };
 const createCustomer = (req) => __awaiter(void 0, void 0, void 0, function* () {
     const { name, email, password } = req.body;
     // ===== 1. Generate slug =====
@@ -104,6 +57,7 @@ const createCustomer = (req) => __awaiter(void 0, void 0, void 0, function* () {
             password: hashedPassword,
             avatar: avatarUrl,
             role: client_1.UserRole.CUSTOMER,
+            needPasswordChange: false, // newly added 
         },
     });
     // ===== 4. Create related data (Batch Transaction ) =====

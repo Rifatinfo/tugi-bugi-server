@@ -89,5 +89,5 @@ router.delete("/sub-category/:id", ProductController.deleteSubCategory);
 router.get("/best-selling", ProductController.getBestSellingProducts);
 //====================== New arival =============================// 
 router.get("/new-arrivals", ProductController.getNewArrivalProducts);
-
+router.get("/related-products/:productId",ProductController.getRelatedProducts);
 export const ProductRoutes = router;
