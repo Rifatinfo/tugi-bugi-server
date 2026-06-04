@@ -1508,9 +1508,118 @@ const getOrderTrackingService = async (orderId: string, userId: string) => {
   };
 };
 
+const getOrderByIdService = async (orderId: string) => {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: {
+      // ── Order items with product thumbnail + variant details ──────────────
+      items: {
+        include: {
+          product: {
+            select: {
+              thumbnailImage: true,   // Product.thumbnailImage
+              salePrice: true,
+              regularPrice: true,
+            },
+          },
+          variant: {                  // Variant (color / size / sku)
+            select: {
+              color: true,
+              size: true,
+            },
+          },
+        },
+      },
+      // ── Authenticated user (optional — guest orders have no user) ─────────
+      user: {
+        select: {
+          id: true,
+          email: true,
+        },
+      },
+      // ── Shipment tracking history ─────────────────────────────────────────
+      shipmentTrackings: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          status: true,
+          message: true,
+          location: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+ 
+  if (!order) {
+    throw new ApiError(StatusCodes.NOT_FOUND, "Order not found");
+  }
+ 
+  // ── Shape response to exactly match your schema field names ───────────────
+  return {
+    id:             order.id,
+    createdAt:      order.createdAt.toISOString(),
+    updatedAt:      order.updatedAt.toISOString(),
+ 
+    // Delivery / contact info (stored flat on Order)
+    name:           order.name,
+    phone:          order.phone,
+    state:          order.state,
+    address:        order.address,
+    orderNote:      order.orderNote   ?? null,
+    checkoutEmail:  order.checkoutEmail ?? null,
+ 
+    // Financials
+    subtotal:       order.subtotal,
+    totalAmount:    order.totalAmount,
+    deliveryCharge: order.deliveryCharge ? Number(order.deliveryCharge) : 0,
+    deliveryType:   order.deliveryType  ?? null,   // "inside_dhaka" | "outside_dhaka"
+ 
+    // Status
+    orderStatus:    order.orderStatus,    // PENDING | PROCESSING | …
+    paymentStatus:  order.paymentStatus,  // UNPAID | PAID | …
+    paymentMethod:  order.paymentMethod,  // ONLINE | COD
+    invoiceUrl:     order.invoiceUrl ?? null,
+ 
+    // User (null for guests)
+    user: order.user
+      ? { id: order.user.id, email: order.user.email }
+      : null,
+ 
+    // Order items — use the stored snapshot fields (productName, price, total)
+    // so the receipt is always accurate even if the product changes later.
+    items: order.items.map((item) => ({
+      id:           item.id,
+      productId:    item.productId,
+      productName:  item.productName,           // snapshot field on OrderItem
+      price:        item.price,                 // snapshot
+      quantity:     item.quantity,
+      total:        item.total,                 // snapshot
+      color:        item.color  ?? null,
+      size:         item.size   ?? null,
+      sku:          item.sku    ?? null,
+      variantId:    item.variantId ?? null,
+      productImage: item.productImage           // snapshot image URL
+                    ?? item.product?.thumbnailImage
+                    ?? null,
+    })),
+ 
+    // Shipment tracking history
+    shipmentTrackings: order.shipmentTrackings.map((t) => ({
+      id:        t.id,
+      status:    t.status,
+      message:   t.message  ?? null,
+      location:  t.location ?? null,
+      createdAt: t.createdAt.toISOString(),
+    })),
+  };
+};
+ 
+
 export const orderService = {
   createOrderService,
   getAllOrdersService,
   updateOrderStatusService,
   getOrderTrackingService,
+  getOrderByIdService
 };

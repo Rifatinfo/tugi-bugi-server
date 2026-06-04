@@ -90,4 +90,6 @@ router.get("/best-selling", ProductController.getBestSellingProducts);
 //====================== New arival =============================// 
 router.get("/new-arrivals", ProductController.getNewArrivalProducts);
 router.get("/related-products/:productId",ProductController.getRelatedProducts);
+router.post("/ai-suggestion", ProductController.getAISuggestion);
+
 export const ProductRoutes = router;

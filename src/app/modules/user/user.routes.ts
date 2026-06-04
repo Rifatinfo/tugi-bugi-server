@@ -34,7 +34,6 @@ router.post(
 /* ===============================================
  ====================== Admin Created ============
  ============================================== */
-
 router.post(
     "/create-admin",
     fileUploader.singleUpload("file"),
