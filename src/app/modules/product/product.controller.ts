@@ -6,6 +6,7 @@ import { ProductService } from "./product.service";
 import pick from "../../../shared/pick";
 import { productFilterableFields } from "./product.constant";
 import prisma from "../../../shared/prisma";
+import ApiError from "../../errors/ApiError";
 
 const createProduct = catchAsync(async (req: Request, res: Response) => {
   const product = await ProductService.createProduct(
@@ -189,6 +190,25 @@ const getRelatedProducts = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getAISuggestion = catchAsync(async (req: Request, res: Response) => {
+    const { searchIntent, history } = req.body;
+
+    if (!searchIntent) {
+        throw new ApiError(StatusCodes.BAD_REQUEST, "searchIntent is required");
+    }
+
+    const result = await ProductService.getAISuggestion(
+        searchIntent,
+        history || []
+    );
+
+    res.status(200).json({
+        success: true,
+        message: "AI Suggestion fetched successfully",
+        data: result,
+    });
+});
+
 export const ProductController = {
   createProduct,
   getAllProduct,
@@ -203,5 +223,6 @@ export const ProductController = {
   deleteSubCategory,
   getBestSellingProducts,
   getNewArrivalProducts,
-  getRelatedProducts
+  getRelatedProducts,
+  getAISuggestion
 };

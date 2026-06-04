@@ -11,5 +11,5 @@ router.post("/",  OrderController.createOrderController);
 router.get("/", auth(UserRole.ADMIN), OrderController.getAllOrdersController);
 router.patch("/:orderId/status", auth(UserRole.ADMIN), OrderController.updateOrderStatusController);
 router.get("/:orderId/tracking", auth(UserRole.ADMIN), OrderController.getOrderTrackingController);
-
+router.get("/:id",  OrderController.getOrderByIdController);
 export const OrderRoutes = router;

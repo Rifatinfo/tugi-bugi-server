@@ -85,9 +85,25 @@ const getOrderTrackingController = catchAsync( async (req: Request & { user?: { 
   }
 );
 
+
+const getOrderByIdController = catchAsync(
+  async (req: Request, res: Response) => {
+    const { id } = req.params; // orderId from  /orders/:id
+ 
+    const result = await orderService.getOrderByIdService(id as string);
+ 
+    sendResponse(res, {
+      statusCode: StatusCodes.OK,
+      success: true,
+      message: "Order fetched successfully",
+      data: result,
+    });
+  }
+);
 export const OrderController = {
   createOrderController,
   getAllOrdersController,
   updateOrderStatusController,
   getOrderTrackingController,
+  getOrderByIdController
 };

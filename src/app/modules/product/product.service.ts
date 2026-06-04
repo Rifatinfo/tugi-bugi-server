@@ -8,7 +8,9 @@ import { Request as ExpressRequest } from "express";
 import { productSearchableFields } from "./product.constant";
 import ApiError from "../../errors/ApiError";
 import { StatusCodes } from "http-status-codes";
-import { UpdateProductInput } from "./product.validation";
+import { AIResponse } from "../../../types/express/ai";
+import { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import { openai } from "../../helper/open-router";
 
 const createProduct = async (
   req: ExpressRequest & { files?: Express.Multer.File[] },
@@ -684,6 +686,147 @@ const getRelatedProducts = async (productId: string) => {
   return relatedProducts;
 };
 
+const getAISuggestion = async (
+    searchIntent: string,
+    history: { type: "user" | "ai"; text: string }[] = []
+) => {
+    try {
+        // 1️ Fetch all products
+        const products = await prisma.product.findMany({
+            include: {
+                categories: { include: { category: true } },
+                subCategories: { include: { subCategory: true } },
+                variants: true,
+                images: true,
+                tags: true,
+                additionalInformation: true,
+            },
+        });
+
+        if (!products.length) {
+            return {
+                message: "No products available right now.",
+                reasoning: "",
+                products: [],
+            };
+        }
+
+        // 2️ Map chat history
+        const chatHistory: ChatCompletionMessageParam[] = history.map((msg) => ({
+            role: msg.type === "user" ? "user" : "assistant",
+            content: msg.text,
+        }));
+
+        // 3️ Build AI messages
+        const messages: ChatCompletionMessageParam[] = [
+            {
+                role: "system",
+                content: `You are an advanced AI shopping assistant.
+                - Understand user intent deeply.
+                - If the user is asking about products, ALWAYS suggest products.
+                - Extract filters (color, category, price, keywords) if needed.
+                - ALWAYS return JSON FORMAT:
+                {
+                "showProducts": true/false,
+                "message": "friendly response",
+                "reasoning": "why these products match",
+                "filters": {
+                    "color": "",
+                    "category": "",
+                    "minPrice": 0,
+                    "maxPrice": 0,
+                    "keywords": ""
+                }
+                }`,
+            },
+            ...chatHistory,
+            { role: "user", content: searchIntent },
+        ];
+
+        // 4️ Call OpenAI
+        const aiResponse = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            response_format: { type: "json_object" },
+            messages,
+        });
+
+        const aiText = aiResponse.choices[0]?.message?.content || "{}";
+
+        let aiData: AIResponse & { showProducts?: boolean };
+        try {
+            aiData = JSON.parse(aiText);
+        } catch {
+            aiData = { showProducts: false, message: "", reasoning: "", filters: {} };
+        }
+
+        // 5️ **Force showProducts = true if query looks like shopping intent**
+        const shoppingKeywords = ["buy", "shop", "product", "t-shirt", "shirt", "panjabi", "jeans"];
+        const userWantsProducts =
+            aiData.showProducts || shoppingKeywords.some((kw) =>
+                searchIntent.toLowerCase().includes(kw.toLowerCase())
+            );
+
+        const { filters = {}, message, reasoning } = aiData;
+
+        // 6️ Filter products
+        let filteredProducts: typeof products = [];
+
+        if (userWantsProducts) {
+            filteredProducts = products
+                .map((p) => {
+                    const price = p.salePrice ?? p.regularPrice ?? 0;
+                    let score = 0;
+
+                    const matchesColor = filters.color
+                        ? p.variants?.some((v) =>
+                            v.color?.toLowerCase().includes(filters.color!.toLowerCase())
+                        )
+                        : true;
+                    const matchesCategory = filters.category
+                        ? p.categories?.some((c) =>
+                            c.category.name.toLowerCase().includes(filters.category!.toLowerCase())
+                        )
+                        : true;
+                    const matchesKeyword = filters.keywords
+                        ? p.name.toLowerCase().includes(filters.keywords.toLowerCase())
+                        : true;
+                    const matchesPrice =
+                        (!filters.minPrice || price >= filters.minPrice) &&
+                        (!filters.maxPrice || price <= filters.maxPrice);
+
+                    // Score calculation (optional)
+                    if (matchesColor && filters.color) score += 3;
+                    if (matchesCategory && filters.category) score += 3;
+                    if (matchesKeyword && filters.keywords) score += 2;
+                    if (filters.maxPrice) score += 1;
+
+                    return { ...p, matchesColor, matchesCategory, matchesKeyword, matchesPrice, score };
+                })
+                // Include products that **match at least one filter** OR **if all filters empty**
+                .filter((p) =>
+                    (filters.color || filters.category || filters.keywords || filters.minPrice || filters.maxPrice)
+                        ? p.matchesColor || p.matchesCategory || p.matchesKeyword || p.matchesPrice
+                        : true
+                )
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 6);
+
+            // Fallback: if no products match, show top 6 anyway
+            if (filteredProducts.length === 0) filteredProducts = products.slice(0, 6);
+        }
+
+        return {
+            message: message || "Here are some products for you ",
+            reasoning: reasoning || "These products best match your request.",
+            products: filteredProducts,
+        };
+    } catch (error: any) {
+        console.error("AI Suggestion Error:", error);
+        throw new Error("Failed to fetch AI suggestions");
+    }
+};
+
+
 export const ProductService = {
   createProduct,
   getProducts,
@@ -692,5 +835,6 @@ export const ProductService = {
   updateProduct,
   getBestSellingProducts,
   getNewArrivalProducts,
-  getRelatedProducts
+  getRelatedProducts,
+  getAISuggestion
 };
